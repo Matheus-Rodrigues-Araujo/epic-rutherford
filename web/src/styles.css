@@ -226,7 +226,7 @@ body {
   font-size: 0.9rem;
 }
 
-/* Simulator Form */
+/* Simulator Form & Filters */
 .section-desc {
   font-size: 0.8rem;
   color: #64748b;
@@ -328,6 +328,15 @@ body {
 .btn-success:hover {
   background: #059669;
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+}
+
+.btn-danger {
+  background: #ef4444;
+  color: #fff;
+}
+.btn-danger:hover {
+  background: #dc2626;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
 }
 
 .btn-full {
@@ -490,12 +499,38 @@ body {
   box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
 }
 .timeline-node.ticket_forwarded {
-  background: #fb923c;
-  box-shadow: 0 0 8px rgba(251, 146, 60, 0.6);
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+}
+.timeline-node.ticket_assigned {
+  background: #a855f7;
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.6);
 }
 .timeline-node.ticket_resolved {
   background: #10b981;
   box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+.timeline-node.appointment_scheduled,
+.timeline-node.appointment_rescheduled {
+  background: #06b6d4;
+  box-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+}
+.timeline-node.appointment_cancelled {
+  background: #dc2626;
+  box-shadow: 0 0 8px rgba(220, 38, 38, 0.6);
+}
+.timeline-node.appointment_status_changed {
+  background: #eab308;
+  box-shadow: 0 0 8px rgba(234, 179, 8, 0.6);
+}
+.timeline-node.contract_cancelled {
+  background: #ec4899;
+  box-shadow: 0 0 8px rgba(236, 72, 153, 0.6);
+}
+.timeline-node.system_error {
+  background: #ef4444 !important;
+  box-shadow: 0 0 12px #ef4444 !important;
+  border-color: #fff !important;
 }
 
 .timeline-item.active .timeline-node {
@@ -544,12 +579,38 @@ body {
   color: #60a5fa;
 }
 .event-type-badge.ticket_forwarded {
-  background: rgba(251, 146, 60, 0.15);
-  color: #fdba74;
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+.event-type-badge.ticket_assigned {
+  background: rgba(168, 85, 247, 0.15);
+  color: #c084fc;
 }
 .event-type-badge.ticket_resolved {
   background: rgba(16, 185, 129, 0.15);
   color: #34d399;
+}
+.event-type-badge.appointment_scheduled,
+.event-type-badge.appointment_rescheduled {
+  background: rgba(6, 182, 212, 0.15);
+  color: #22d3ee;
+}
+.event-type-badge.appointment_cancelled {
+  background: rgba(220, 38, 38, 0.15);
+  color: #f87171;
+}
+.event-type-badge.appointment_status_changed {
+  background: rgba(234, 179, 8, 0.15);
+  color: #fef08a;
+}
+.event-type-badge.contract_cancelled {
+  background: rgba(236, 72, 153, 0.15);
+  color: #f472b6;
+}
+.event-type-badge.system_error {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
 }
 
 .timeline-item-header .time {
@@ -667,6 +728,10 @@ body {
   background: rgba(16, 185, 129, 0.15);
   color: #34d399;
 }
+.status-badge.forwarded {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
 
 .priority-badge.low {
   background: rgba(148, 163, 184, 0.15);
@@ -711,4 +776,190 @@ body {
   font-family: monospace;
   font-size: 0.75rem;
   color: #cbd5e1;
+}
+
+/* --- Legacy Theme Styles --- */
+.legacy-theme h1 .gradient-text.legacy-gradient {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.legacy-theme .glass-card h2 {
+  border-left-color: #f59e0b;
+}
+
+.legacy-details-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .legacy-details-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.details-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.type-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+.type-badge.support {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.type-badge.retention {
+  background: rgba(236, 72, 153, 0.15);
+  color: #f472b6;
+  border: 1px solid rgba(236, 72, 153, 0.3);
+}
+
+.ticket-details-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.field-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  padding-bottom: 0.5rem;
+}
+
+.field-item:last-child {
+  border-bottom: none;
+}
+
+.field-item strong {
+  color: #94a3b8;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.field-item .valueHighlight {
+  color: #fb923c;
+  font-weight: 800;
+  font-family: monospace;
+  font-size: 1.1rem;
+  text-shadow: 0 0 10px rgba(251, 146, 60, 0.3);
+}
+
+.desc-text {
+  margin: 0;
+  color: #cbd5e1;
+  line-height: 1.5;
+  background: rgba(15, 23, 42, 0.3);
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+.mt-2 { margin-top: 0.5rem; }
+.mt-3 { margin-top: 1rem; }
+.mt-4 { margin-top: 1.5rem; }
+
+.border-t {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  padding-top: 1rem;
+}
+
+.transition-buttons-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.bg-dark-cancel {
+  background: rgba(220, 38, 38, 0.08) !important;
+  border: 1px solid rgba(220, 38, 38, 0.3) !important;
+}
+
+.help-block {
+  display: block;
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 0.4rem;
+  line-height: 1.3;
+}
+
+.btn-glow:hover {
+  animation: error-glow 1.5s infinite alternate;
+}
+
+@keyframes error-glow {
+  0% { box-shadow: 0 0 5px rgba(239, 68, 68, 0.4); }
+  100% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.8); }
+}
+
+.error-injection-card {
+  border-color: rgba(239, 68, 68, 0.2);
+  background: rgba(239, 68, 68, 0.02);
+}
+
+.error-injection-card h2 {
+  border-left-color: #ef4444;
+}
+
+.reason-item {
+  background: rgba(220, 38, 38, 0.04);
+  border: 1px solid rgba(220, 38, 38, 0.15);
+  padding: 0.6rem;
+  border-radius: 0.4rem;
+}
+
+.reason-text {
+  margin: 0;
+  color: #f87171;
+}
+
+.nav-links {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.multiselect-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  background: rgba(15, 23, 42, 0.4);
+  padding: 0.6rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  margin-bottom: 0.6rem;
+}
+
+.filter-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  background: rgba(30, 41, 59, 0.3);
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  user-select: none;
+}
+
+.filter-checkbox input {
+  margin: 0;
+  cursor: pointer;
 }

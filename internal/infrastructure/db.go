@@ -61,6 +61,9 @@ func InitDB(defaultDBName string, defaultSQLiteFile string) (*DbConn, error) {
 		// SQLite
 		db, err = sql.Open("sqlite", defaultSQLiteFile)
 		builder = squirrel.StatementBuilder.PlaceholderFormat(squirrel.Question)
+		if err == nil {
+			_, _ = db.Exec("PRAGMA busy_timeout = 5000;")
+		}
 	}
 
 	if err != nil {
@@ -74,6 +77,9 @@ func InitDB(defaultDBName string, defaultSQLiteFile string) (*DbConn, error) {
 			fmt.Printf("PostgreSQL connection failed, falling back to SQLite (%s)...\n", defaultSQLiteFile)
 			db, err = sql.Open("sqlite", defaultSQLiteFile)
 			builder = squirrel.StatementBuilder.PlaceholderFormat(squirrel.Question)
+			if err == nil {
+				_, _ = db.Exec("PRAGMA busy_timeout = 5000;")
+			}
 			if err != nil {
 				return nil, fmt.Errorf("failed to open fallback SQLite database: %w", err)
 			}

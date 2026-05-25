@@ -1,0 +1,336 @@
+<div class="app-container legacy-theme">
+  <!-- Header Bar -->
+  <header class="app-header">
+    <div class="logo-area">
+      <span class="icon">🏛️</span>
+      <h1>CRM <span class="gradient-text legacy-gradient">Principal Legado (Monolito)</span></h1>
+    </div>
+    <div class="nav-links">
+      <a href="http://localhost:8080/investigator" target="_blank" class="btn btn-secondary btn-sm">
+        Abrir Investigator 🕵️‍♂️
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Grid Layout -->
+  <div class="dashboard-grid">
+    
+    <!-- Left Column: Creator & Ticket List -->
+    <div class="sidebar-panel">
+      <!-- Create Ticket Card -->
+      <div class="glass-card creator-card">
+        <h2>Abrir Novo Chamado</h2>
+        
+        <div class="sim-group">
+          <input type="text" [(ngModel)]="newTitle" placeholder="Assunto do chamado..." />
+          <textarea [(ngModel)]="newDesc" placeholder="Descrição do problema..."></textarea>
+          
+          <div class="sim-row flex-row">
+            <select [(ngModel)]="newType">
+              <option value="SUPPORT">Suporte Técnico</option>
+              <option value="RETENTION">Retenção de Cliente</option>
+            </select>
+
+            <select [(ngModel)]="newPriority">
+              <option value="LOW">Baixa</option>
+              <option value="MEDIUM">Média</option>
+              <option value="HIGH">Alta</option>
+            </select>
+          </div>
+
+          <!-- Retention Fields -->
+          @if (newType === 'RETENTION') {
+            <input type="text" [(ngModel)]="newContractId" placeholder="ID do Contrato de Assinatura (ex: CONT-1002)..." class="mt-2" />
+          }
+
+          <!-- Optional Atendimento ID -->
+          <input type="number" [(ngModel)]="newAtendimentoId" placeholder="ID de Atendimento (opcional, deixa em branco para gerar novo)..." class="mt-2" />
+
+          <button class="btn btn-primary btn-full mt-2" (click)="createTicket()" [disabled]="!newTitle.trim()">
+            Abrir Chamado
+          </button>
+        </div>
+      </div>
+
+      <!-- Legacy Tickets List -->
+      <div class="glass-card tickets-card">
+        <h2>Chamados no Banco Legado</h2>
+        <div class="tickets-list">
+          @for (t of tickets; track t.id) {
+            <button 
+              class="ticket-item" 
+              [class.active]="selectedTicket?.id === t.id"
+              (click)="selectTicket(t)">
+              <div class="ticket-header">
+                <span class="id">#{{ t.id }}</span>
+                <span class="badge priority-badge" [class]="t.priority.toLowerCase()">
+                  {{ t.priority }}
+                </span>
+              </div>
+              <div class="ticket-title">{{ t.title }}</div>
+              <div class="ticket-meta">
+                <span class="status-badge" [class]="t.status.toLowerCase()">
+                  {{ t.status }}
+                </span>
+                <span class="atendimento">interaction: {{ t.atendimento_id }}</span>
+              </div>
+            </button>
+          } @empty {
+            <div class="empty-state">Nenhum chamado cadastrado no banco legado.</div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle & Right Columns: Selected Ticket Details & Operations -->
+    <div class="details-panel-container" style="grid-column: span 2;">
+      @if (selectedTicket) {
+        <div class="legacy-details-grid">
+          
+          <!-- Column 1: Core details & Actions -->
+          <div class="details-main-column">
+            <!-- Ticket Info Card -->
+            <div class="glass-card">
+              <div class="details-card-header">
+                <h2>Detalhes do Chamado #{{ selectedTicket.id }}</h2>
+                <span class="badge type-badge" [class]="selectedTicket.type.toLowerCase()">
+                  {{ selectedTicket.type }}
+                </span>
+              </div>
+
+              <div class="ticket-details-fields">
+                <div class="field-item">
+                  <strong>Protocolo de Atendimento (interaction):</strong>
+                  <span class="valueHighlight">#{{ selectedTicket.atendimento_id }}</span>
+                </div>
+                <div class="field-item">
+                  <strong>Assunto:</strong>
+                  <span>{{ selectedTicket.title }}</span>
+                </div>
+                <div class="field-item">
+                  <strong>Descrição:</strong>
+                  <p class="desc-text">{{ selectedTicket.description || 'Sem descrição.' }}</p>
+                </div>
+                <div class="field-item">
+                  <strong>Atendente Atual:</strong>
+                  <span>👤 {{ selectedTicket.assigned_to }}</span>
+                </div>
+                <div class="field-item">
+                  <strong>Status do Chamado:</strong>
+                  <span class="status-badge" [class]="selectedTicket.status.toLowerCase()">
+                    {{ selectedTicket.status }}
+                  </span>
+                </div>
+                <div class="field-item">
+                  <strong>Prioridade:</strong>
+                  <span class="priority-badge" [class]="selectedTicket.priority.toLowerCase()">
+                    {{ selectedTicket.priority }}
+                  </span>
+                </div>
+              </div>
+
+              @if (selectedTicket.status !== 'RESOLVED' && selectedTicket.status !== 'FORWARDED') {
+                <div class="mt-4">
+                  <button class="btn btn-success btn-full" (click)="resolveTicket()">
+                    Finalizar / Resolver Chamado
+                  </button>
+                </div>
+              }
+            </div>
+
+            <!-- Assignment & Forwarding Card -->
+            @if (selectedTicket.status !== 'RESOLVED' && selectedTicket.status !== 'FORWARDED') {
+              <div class="glass-card mt-3">
+                <h2>Fluxo e Atribuição</h2>
+                
+                <div class="sim-action mt-2">
+                  <label>Atribuir a outro usuário:</label>
+                  <div class="flex-row">
+                    <input type="text" [(ngModel)]="assignee" placeholder="Email do atendente..." />
+                    <button class="btn btn-secondary" (click)="assignTicket()" [disabled]="!assignee.trim()">
+                      Atribuir
+                    </button>
+                  </div>
+                </div>
+
+                <div class="sim-action mt-3">
+                  <label>Encaminhar Chamado (Cria novo chamado no mesmo atendimento):</label>
+                  <div class="flex-row">
+                    <input type="text" [(ngModel)]="forwardee" placeholder="Email do novo atendente..." />
+                    <button class="btn btn-primary" (click)="forwardTicket()" [disabled]="!forwardee.trim()">
+                      Encaminhar
+                    </button>
+                  </div>
+                  <small class="help-block">Nota: O chamado atual #{{ selectedTicket.id }} será fechado como FORWARDED, e um novo será aberto no mesmo atendimento #{{ selectedTicket.atendimento_id }}.</small>
+                </div>
+              </div>
+            }
+
+            <!-- Retention Subscription Contract Card -->
+            @if (selectedTicket.type === 'RETENTION') {
+              <div class="glass-card mt-3">
+                <h2>Contrato de Assinatura</h2>
+                <div class="contract-card-body">
+                  <div class="field-item">
+                    <strong>Contrato Relacionado:</strong>
+                    <span>{{ selectedTicket.contract_id }}</span>
+                  </div>
+                  <div class="field-item">
+                    <strong>Status do Contrato:</strong>
+                    <span class="status-badge" [class]="selectedTicket.contract_status.toLowerCase()">
+                      {{ selectedTicket.contract_status }}
+                    </span>
+                  </div>
+
+                  @if (selectedTicket.contract_status === 'ACTIVE' && selectedTicket.status !== 'RESOLVED') {
+                    <button class="btn btn-danger btn-full mt-3" (click)="cancelContract()">
+                      Cancelar Contrato de Assinatura
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Column 2: Appointments & Error Injection -->
+          <div class="details-side-column">
+            <!-- Appointment Card -->
+            @if (selectedTicket.status !== 'RESOLVED' && selectedTicket.status !== 'FORWARDED') {
+              <div class="glass-card">
+                <h2>Agendamento de Visita Técnica</h2>
+                
+                @if (selectedTicket.appointment) {
+                  <div class="appointment-details">
+                    <div class="field-item">
+                      <strong>Técnico Escalado:</strong>
+                      <span>🛠️ {{ selectedTicket.appointment.technician }}</span>
+                    </div>
+                    <div class="field-item">
+                      <strong>Data/Hora Agendada:</strong>
+                      <span>{{ selectedTicket.appointment.scheduled_time | date:'dd/MM/yyyy HH:mm' }}</span>
+                    </div>
+                    <div class="field-item">
+                      <strong>Status da Visita:</strong>
+                      <span class="status-badge" [class]="selectedTicket.appointment.status.toLowerCase()">
+                        {{ selectedTicket.appointment.status }}
+                      </span>
+                    </div>
+                    
+                    @if (selectedTicket.appointment.cancellation_reason) {
+                      <div class="field-item reason-item">
+                        <strong>Motivo Cancelamento:</strong>
+                        <p class="reason-text">{{ selectedTicket.appointment.cancellation_reason }}</p>
+                      </div>
+                    }
+
+                    <!-- Appointment State Machine Transitions -->
+                    @if (selectedTicket.appointment.status !== 'COMPLETED' && selectedTicket.appointment.status !== 'CANCELLED') {
+                      <div class="appointment-transitions mt-3">
+                        <h3>Mudar Status do Técnico:</h3>
+                        <div class="transition-buttons-grid">
+                          @if (selectedTicket.appointment.status === 'SCHEDULED') {
+                            <button class="btn btn-secondary btn-sm" (click)="changeAppointmentStatus('IN_TRANSIT')">
+                              A caminho (Transit)
+                            </button>
+                          }
+                          @if (selectedTicket.appointment.status === 'IN_TRANSIT') {
+                            <button class="btn btn-secondary btn-sm" (click)="changeAppointmentStatus('IN_SERVICE')">
+                              Iniciar Serviço
+                            </button>
+                          }
+                          @if (selectedTicket.appointment.status === 'IN_SERVICE') {
+                            <button class="btn btn-success btn-sm" (click)="changeAppointmentStatus('COMPLETED')">
+                              Concluir Visita
+                            </button>
+                            <button class="btn btn-danger btn-sm" (click)="changeAppointmentStatus('RETURNED')">
+                              Devolver Serviço
+                            </button>
+                          }
+                          @if (selectedTicket.appointment.status === 'RETURNED') {
+                            <button class="btn btn-secondary btn-sm" (click)="changeAppointmentStatus('IN_SERVICE')">
+                              Reatendimento
+                            </button>
+                          }
+                        </div>
+
+                        <!-- Reschedule & Cancel Buttons -->
+                        <div class="flex-row mt-3">
+                          <button class="btn btn-secondary btn-sm flex-grow" (click)="showCancelForm = !showCancelForm">
+                            Cancelar Visita
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <!-- No Appointment: Schedule Form -->
+                  <div class="appointment-form mt-2">
+                    <div class="sim-action">
+                      <label>Nome do Técnico:</label>
+                      <input type="text" [(ngModel)]="techName" placeholder="Ex: João da Silva..." />
+                    </div>
+                    <div class="sim-action">
+                      <label>Data e Hora:</label>
+                      <input type="datetime-local" [(ngModel)]="apptDate" />
+                    </div>
+                    <button class="btn btn-primary btn-full mt-2" (click)="scheduleAppointment()" [disabled]="!techName.trim() || !apptDate">
+                      Agendar Visita Técnica
+                    </button>
+                  </div>
+                }
+
+                <!-- Cancel Form Input -->
+                @if (showCancelForm) {
+                  <div class="sim-group mt-3 bg-dark-cancel">
+                    <h3>Cancelar Visita Técnica</h3>
+                    <input type="text" [(ngModel)]="cancelReason" placeholder="Motivo do cancelamento..." />
+                    <div class="flex-row">
+                      <button class="btn btn-danger btn-sm flex-grow" (click)="cancelAppointment()" [disabled]="!cancelReason.trim()">
+                        Confirmar Cancelamento
+                      </button>
+                      <button class="btn btn-secondary btn-sm" (click)="showCancelForm = false">Voltar</button>
+                    </div>
+                  </div>
+                }
+
+                <!-- Reschedule Form Input -->
+                @if (selectedTicket.appointment && selectedTicket.appointment.status !== 'COMPLETED' && selectedTicket.appointment.status !== 'CANCELLED') {
+                  <div class="sim-action mt-3 border-t">
+                    <label>Reagendar Visita:</label>
+                    <div class="flex-row">
+                      <input type="datetime-local" [(ngModel)]="apptDate" />
+                      <button class="btn btn-secondary btn-sm" (click)="rescheduleAppointment()" [disabled]="!apptDate">
+                        Reagendar
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- Error Injection Card -->
+            <div class="glass-card mt-3 error-injection-card">
+              <h2>Painel de Teste de Falhas (Investigator)</h2>
+              <p class="section-desc">Forçar um erro na fila/execução para auditar sua ocorrência no Investigator.</p>
+              
+              <div class="sim-action">
+                <input type="text" [(ngModel)]="customErrorMessage" placeholder="Mensagem de erro customizada..." />
+                <button class="btn btn-danger btn-full mt-2 btn-glow" (click)="injectError()">
+                  💥 Forçar Erro no Fluxo
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      } @else {
+        <div class="glass-card no-selection-state">
+          <span class="inspect-icon">🏢</span>
+          <h3>Selecione um Chamado</h3>
+          <p>Escolha um chamado na lista à esquerda para interagir com o fluxo legado de usuários, agendamentos, contratos e simulação de erros.</p>
+        </div>
+      }
+    </div>
+
+  </div>
+</div>
