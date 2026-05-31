@@ -1,0 +1,107 @@
+<div class="list-container">
+  <!-- Header Bar -->
+  <header class="global-header">
+    <div class="header-left">
+      <button class="menu-btn" routerLink="/home">☰</button>
+      <div class="logo" routerLink="/home" style="cursor: pointer;">
+        <span class="logo-icon">⚡</span> LOGO
+      </div>
+      
+      <!-- Breadcrumbs -->
+      <nav class="breadcrumbs">
+        <a routerLink="/home">Home</a>
+        <span class="divider">/</span>
+        <span class="current">Ticket Investigator</span>
+      </nav>
+    </div>
+    
+    <div class="header-right">
+      <div class="search-box">
+        <input 
+          type="text" 
+          #globalSearch
+          (keyup.enter)="onGlobalSearch(globalSearch.value); globalSearch.value=''"
+          placeholder="Busca global omni-canal (Ticket ID, Contrato, etc)..." />
+        <span class="search-icon">🔍</span>
+      </div>
+      <button class="settings-btn">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Tickets Main Area -->
+  <main class="list-main">
+    <div class="list-header-row">
+      <h2 class="section-title">Chamados Rastreados</h2>
+      <div class="table-filter">
+        <input 
+          type="text" 
+          [(ngModel)]="filterQuery" 
+          (keyup)="applyFilters()" 
+          placeholder="Filtrar por ID, Atendimento, Assunto ou Atendente..." />
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    @if (loading) {
+      <div class="loading-container">
+        <div class="spinner"></div>
+        <p>Carregando chamados...</p>
+      </div>
+    } @else {
+      <!-- Tickets Table Card -->
+      <div class="glass-card table-card">
+        <table class="tickets-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Protocolo (Atendimento)</th>
+              <th>Assunto</th>
+              <th>Tipo</th>
+              <th>Status</th>
+              <th>Prioridade</th>
+              <th>Atendente</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of filteredTickets | slice:0:visibleLimit; track t.id) {
+              <tr class="ticket-row" (click)="viewTicketDetails(t.id)">
+                <td class="id-cell">#{{ t.id }}</td>
+                <td class="atendimento-cell">#{{ t.atendimento_id }}</td>
+                <td class="title-cell">{{ t.title }}</td>
+                <td>
+                  <span class="badge type-badge" [class]="t.type.toLowerCase()">{{ t.type }}</span>
+                </td>
+                <td>
+                  <span class="badge status-badge" [class]="t.status.toLowerCase()">{{ t.status }}</span>
+                </td>
+                <td>
+                  <span class="badge priority-badge" [class]="t.priority.toLowerCase()">{{ t.priority }}</span>
+                </td>
+                <td class="assignee-cell">👤 {{ t.assigned_to }}</td>
+                <td>
+                  <button class="btn btn-primary btn-xs" (click)="viewTicketDetails(t.id); $event.stopPropagation()">
+                    Investigar 🔎
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="empty-table-state">Nenhum chamado identificado. Utilize o CRM Legado para gerar dados.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        
+        <!-- Load More Pagination Button -->
+        @if (filteredTickets.length > visibleLimit) {
+          <div class="load-more-container">
+            <button class="btn btn-secondary load-more-btn" (click)="loadMore()">
+              Carregar Mais (+15)
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </main>
+</div>

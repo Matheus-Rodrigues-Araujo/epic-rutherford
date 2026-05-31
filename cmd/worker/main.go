@@ -44,10 +44,9 @@ func main() {
 		log.Printf("RabbitMQ initialization failed: %v", err)
 		log.Printf("Worker will fall back to direct HTTP forwarding to the API server.")
 		useHTTPFallback = true
-	} else {
-		defer rmq.Close()
-		log.Printf("Worker connected to RabbitMQ successfully.")
 	}
+	defer rmq.Close()
+	log.Printf("Worker connected to RabbitMQ successfully.")
 
 	apiURL := os.Getenv("API_URL")
 	if apiURL == "" {

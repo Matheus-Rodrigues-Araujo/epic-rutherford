@@ -1,361 +1,362 @@
-<div class="app-container">
+<div class="monitor-container">
   <!-- Header Bar -->
-  <header class="app-header">
-    <div class="logo-area">
-      <span class="icon">🕵️‍♂️</span>
-      <h1>CRM <span class="gradient-text">Investigator (Time Travel Auditing)</span></h1>
+  <header class="global-header">
+    <div class="header-left">
+      <button class="menu-btn" routerLink="/home">☰</button>
+      <div class="logo" routerLink="/home" style="cursor: pointer;">
+        <span class="logo-icon">⚡</span> LOGO
+      </div>
+      
+      <!-- Breadcrumbs -->
+      <nav class="breadcrumbs">
+        <a routerLink="/home">Home</a>
+        <span class="divider">/</span>
+        <a routerLink="/tickets">Ticket Investigator</a>
+        <span class="divider">/</span>
+        <span class="current">Ticket Details</span>
+      </nav>
     </div>
-    <div class="nav-links">
-      <a href="http://localhost:8081/legacy" target="_blank" class="btn btn-secondary btn-sm">
-        Abrir CRM Monolito Legado 🏛️
-      </a>
+    
+    <div class="header-right">
+      <div class="search-box">
+        <input 
+          type="text" 
+          #globalSearch
+          (keyup.enter)="onGlobalSearch(globalSearch.value); globalSearch.value=''"
+          placeholder="Busca global omni-canal (Ticket ID, Contrato, etc)..." />
+        <span class="search-icon">🔍</span>
+      </div>
+      <button class="settings-btn">⚙️</button>
     </div>
   </header>
 
-  <!-- Main Grid Layout -->
-  <div class="dashboard-grid">
-    
-    <!-- Left Column: Advanced Filters & Tickets -->
-    <aside class="sidebar-panel">
-      <!-- Advanced Ticket Filters -->
-      <div class="glass-card filters-card">
-        <h2>Filtros de Chamados</h2>
-        <div class="sim-group">
-          <input 
-            type="text" 
-            [(ngModel)]="searchTicketId" 
-            (keyup)="applyTicketFilters()" 
-            placeholder="Pesquisar por ID..." />
-          
-          <input 
-            type="text" 
-            [(ngModel)]="searchAssignee" 
-            (keyup)="applyTicketFilters()" 
-            placeholder="Pesquisar por Atendente..." />
+  <!-- Monitor Toolbar (Top Filters) -->
+  <section class="monitor-toolbar">
+    <div class="toolbar-item">
+      <label>Time Range</label>
+      <select class="toolbar-select">
+        <option>last 1 hour</option>
+        <option>last 24 hours</option>
+        <option>last 7 days</option>
+      </select>
+    </div>
 
-          <select [(ngModel)]="filterTicketType" (change)="applyTicketFilters()">
-            <option value="ALL">Todos os Tipos</option>
-            <option value="SUPPORT">Suporte Técnico</option>
-            <option value="RETENTION">Retenção de Clientes</option>
-          </select>
-        </div>
+    <!-- Event Types Dropdown / Multiselect -->
+    <div class="toolbar-item">
+      <label>Event Filter</label>
+      <div class="inline-checkboxes">
+        <label class="filter-check" [class.active]="filterEventTypes['ticket_created']">
+          <input type="checkbox" [checked]="filterEventTypes['ticket_created']" (change)="toggleEventTypeFilter('ticket_created')" />
+          Created
+        </label>
+        <label class="filter-check" [class.active]="filterEventTypes['ticket_assigned']">
+          <input type="checkbox" [checked]="filterEventTypes['ticket_assigned']" (change)="toggleEventTypeFilter('ticket_assigned')" />
+          Assigned
+        </label>
+        <label class="filter-check" [class.active]="filterEventTypes['appointment_scheduled']">
+          <input type="checkbox" [checked]="filterEventTypes['appointment_scheduled']" (change)="toggleEventTypeFilter('appointment_scheduled')" />
+          Scheduled
+        </label>
+        <label class="filter-check" [class.active]="filterEventTypes['appointment_status_changed']">
+          <input type="checkbox" [checked]="filterEventTypes['appointment_status_changed']" (change)="toggleEventTypeFilter('appointment_status_changed')" />
+          Visits
+        </label>
+        <label class="filter-check" [class.active]="filterEventTypes['contract_cancelled']">
+          <input type="checkbox" [checked]="filterEventTypes['contract_cancelled']" (change)="toggleEventTypeFilter('contract_cancelled')" />
+          Contract
+        </label>
+        <label class="filter-check red-alert" [class.active]="filterEventTypes['system_error']">
+          <input type="checkbox" [checked]="filterEventTypes['system_error']" (change)="toggleEventTypeFilter('system_error')" />
+          Errors 💥
+        </label>
       </div>
+    </div>
+  </section>
 
-      <!-- Tickets list -->
-      <div class="glass-card tickets-card" style="max-height: 520px;">
-        <h2>Chamados Identificados</h2>
-        <div class="tickets-list">
-          @for (t of filteredTickets; track t.id) {
+  <!-- Main Monitor Layout Grid -->
+  <div class="monitor-grid">
+    
+    <!-- LEFT SIDEBAR: Same Attendance Session tickets -->
+    <aside class="attendance-sidebar">
+      <div class="sidebar-title">Atendimentos Relacionados</div>
+      
+      @if (reconstructedState) {
+        <div class="attendance-session-info">
+          <span>Protocolo Geral:</span>
+          <strong>#{{ reconstructedState.atendimento_id }}</strong>
+        </div>
+
+        <div class="linked-tickets-list">
+          @for (linkT of getSameAttendanceTickets(); track linkT.id) {
             <button 
-              class="ticket-item" 
-              [class.active]="selectedTicketId === t.id"
-              (click)="selectTicket(t.id)">
-              <div class="ticket-header">
-                <span class="id">#{{ t.id }}</span>
-                <span class="badge type-badge" [class]="t.type.toLowerCase()">
-                  {{ t.type }}
-                </span>
+              class="linked-ticket-btn"
+              [class.active]="linkT.id === selectedTicketId"
+              (click)="navigateToTicket(linkT.id)">
+              <div class="btn-top">
+                <span class="t-id">#{{ linkT.id }}</span>
+                <span class="badge type-badge" [class]="linkT.type.toLowerCase()">{{ linkT.type }}</span>
               </div>
-              <div class="ticket-title">{{ t.title }}</div>
-              <div class="ticket-meta">
-                <span class="status-badge" [class]="t.status.toLowerCase()">
-                  {{ t.status }}
-                </span>
-                <span class="assignee">👤 {{ t.assigned_to }}</span>
+              <div class="btn-title">{{ linkT.title }}</div>
+              <div class="btn-footer">
+                <span class="badge status-badge" [class]="linkT.status.toLowerCase()">{{ linkT.status }}</span>
+                <span class="t-user">👤 {{ linkT.assigned_to }}</span>
               </div>
             </button>
           } @empty {
-            <div class="empty-state">Nenhum chamado corresponde aos filtros.</div>
+            <div class="empty-sidebar">Nenhum chamado vinculado.</div>
           }
         </div>
-      </div>
+      } @else {
+        <div class="empty-sidebar">Selecione um chamado para carregar o atendimento.</div>
+      }
     </aside>
 
-    <!-- Center Column: Timeline with time travel -->
-    <main class="timeline-panel">
-      <div class="glass-card timeline-card">
-        @if (selectedTicketId !== null) {
-          
-          <!-- Selected Ticket info & session linking -->
-          @if (reconstructedState) {
-            <div class="timeline-header">
-              <div class="details-card-header">
-                <h2>Timeline do Chamado #{{ selectedTicketId }}</h2>
-                <span class="badge type-badge" [class]="reconstructedState.type.toLowerCase()">
-                  {{ reconstructedState.type }}
-                </span>
-              </div>
-              
-              <!-- Session Linkage (Atendimento_id) -->
-              <div class="linked-tickets-bar sim-group" style="padding: 0.6rem; font-size: 0.85rem; border: 1px solid rgba(99, 102, 241, 0.2); background: rgba(99, 102, 241, 0.02); border-radius: 6px;">
-                <strong>Sessão de Atendimento:</strong> <span style="color: #fb923c; font-family: monospace; font-weight: 700;">#{{ reconstructedState.atendimento_id }}</span>
-                <div class="linked-tickets-links mt-1">
-                  Fluxo de Chamados Vinculados:
-                  <span class="linked-ticket-link active">#{{ selectedTicketId }}</span>
-                  @for (ot of allTickets; track ot.id) {
-                    @if (ot.atendimento_id === reconstructedState.atendimento_id && ot.id !== selectedTicketId) {
-                      <span style="color: #64748b; margin: 0 0.2rem;">→</span>
-                      <a (click)="selectTicket(ot.id)" style="color: #818cf8; cursor: pointer; text-decoration: underline; font-weight: 600;">
-                        #{{ ot.id }}
-                      </a>
-                    }
-                  }
-                </div>
-              </div>
-            </div>
-          }
+    <!-- CENTER AREA: Event Flow graph and time travel slider -->
+    <main class="flow-canvas-container">
+      @if (selectedTicketId !== null) {
+        <div class="flow-header">
+          <h2>Flow Analysis: Ticket #CRM-{{ selectedTicketId }} / Attendance #ATD-{{ reconstructedState?.atendimento_id }}</h2>
+        </div>
 
-          <!-- Advanced Timeline Event Filters -->
-          <div class="glass-card event-filters-card mt-3 mb-3" style="padding: 1rem; border-color: rgba(255,255,255,0.03); background: rgba(30,41,59,0.15);">
-            <h3 style="font-size: 0.8rem; margin-bottom: 0.5rem; color: #94a3b8;">Filtros de Eventos da Linha do Tempo</h3>
-            <div class="sim-row flex-row">
-              <input 
-                type="text" 
-                [(ngModel)]="searchEventUser" 
-                (keyup)="applyEventFilters()" 
-                placeholder="Filtrar por nome de Atendente/Técnico no evento..." 
-                style="margin-bottom: 0;" />
+        <!-- Time Travel Slider Row -->
+        @if (filteredEvents.length > 0) {
+          <div class="time-travel-bar glass-card">
+            <div class="timeline-meta">
+              <span>Eventos</span>
+              <span class="active-index">Evento {{ selectedEventIndex + 1 }} de {{ filteredEvents.length }}</span>
+              <span>Chamado</span>
             </div>
             
-            <div class="multiselect-area mt-2">
-              <label class="filter-checkbox" [class.active]="filterEventTypes['ticket_created']">
-                <input type="checkbox" [checked]="filterEventTypes['ticket_created']" (change)="toggleEventTypeFilter('ticket_created')" />
-                Criado
-              </label>
-              <label class="filter-checkbox" [class.active]="filterEventTypes['ticket_assigned']">
-                <input type="checkbox" [checked]="filterEventTypes['ticket_assigned']" (change)="toggleEventTypeFilter('ticket_assigned')" />
-                Atribuído
-              </label>
-              <label class="filter-checkbox" [class.active]="filterEventTypes['ticket_forwarded']">
-                <input type="checkbox" [checked]="filterEventTypes['ticket_forwarded']" (change)="toggleEventTypeFilter('ticket_forwarded')" />
-                Encaminhado
-              </label>
-              <label class="filter-checkbox" [class.active]="filterEventTypes['ticket_resolved']">
-                <input type="checkbox" [checked]="filterEventTypes['ticket_resolved']" (change)="toggleEventTypeFilter('ticket_resolved')" />
-                Resolvido
-              </label>
-              <label class="filter-checkbox" [class.active]="filterEventTypes['appointment_scheduled']">
-                <input type="checkbox" [checked]="filterEventTypes['appointment_scheduled']" (change)="toggleEventTypeFilter('appointment_scheduled')" />
-                Agendado
-              </label>
-              <label class="filter-checkbox" [class.active]="filterEventTypes['appointment_status_changed']">
-                <input type="checkbox" [checked]="filterEventTypes['appointment_status_changed']" (change)="toggleEventTypeFilter('appointment_status_changed')" />
-                Visitas
-              </label>
-              <label class="filter-checkbox" [class.active]="filterEventTypes['contract_cancelled']">
-                <input type="checkbox" [checked]="filterEventTypes['contract_cancelled']" (change)="toggleEventTypeFilter('contract_cancelled')" />
-                Contrato
-              </label>
-              <label class="filter-checkbox" [class.active]="filterEventTypes['system_error']">
-                <input type="checkbox" [checked]="filterEventTypes['system_error']" (change)="toggleEventTypeFilter('system_error')" style="accent-color: #ef4444;" />
-                Erros 💥
-              </label>
+            <input 
+              type="range" 
+              min="0" 
+              [max]="filteredEvents.length - 1" 
+              [value]="selectedEventIndex" 
+              (input)="onSliderChange($event)"
+              class="range-slider" />
+            
+            <div class="date-picker-row">
+              <label>Time Travel preciso (as_of):</label>
+              <div class="input-group">
+                <input 
+                  type="text" 
+                  [(ngModel)]="customAsOfDate" 
+                  (change)="onCustomDateChange()" 
+                  placeholder="YYYY-MM-DD HH:MM:SS" />
+                <button class="btn btn-secondary btn-xs" (click)="onCustomDateChange()">Ir</button>
+              </div>
             </div>
           </div>
+        }
 
-          <!-- Time Travel Controller Slider -->
-          @if (filteredEvents.length > 0) {
-            <div class="time-travel-slider-area">
-              <div class="slider-labels">
-                <span>Início</span>
-                <span>Evento {{ selectedEventIndex + 1 }} de {{ filteredEvents.length }} (filtrados)</span>
-                <span>Atual</span>
-              </div>
-              <input 
-                type="range" 
-                min="0" 
-                [max]="filteredEvents.length - 1" 
-                [value]="selectedEventIndex" 
-                (input)="onSliderChange($event)"
-                class="time-slider" />
-              
-              <div class="precise-date-picker">
-                <label for="as-of-picker">Inspecionar no instante exato (Time Travel):</label>
-                <div class="flex-row">
-                  <input 
-                    type="text" 
-                    id="as-of-picker" 
-                    [(ngModel)]="customAsOfDate" 
-                    (change)="onCustomDateChange()" 
-                    placeholder="YYYY-MM-DD HH:MM:SS ou ISO String" />
-                  <button class="btn btn-secondary btn-sm" (click)="onCustomDateChange()">Ir</button>
+        <!-- Flow Directed Graph canvas wrapper -->
+        <div class="flow-graph-wrapper">
+          <!-- SVG Connections Overlay -->
+          <svg class="graph-svg-overlay">
+            @for (p of connectionPaths; track p.id) {
+              <path 
+                [attr.d]="p.d" 
+                [attr.stroke]="p.active ? '#6366f1' : 'rgba(100, 116, 139, 0.2)'" 
+                fill="none" 
+                stroke-width="2" 
+                [attr.stroke-dasharray]="p.dashed ? '4,4' : 'none'" />
+              <polygon 
+                [attr.points]="p.arrowPoints" 
+                [attr.fill]="p.active ? '#6366f1' : 'rgba(100, 116, 139, 0.2)'" />
+            }
+          </svg>
+
+          <!-- Columns layout -->
+          <div class="flow-graph-grid">
+            <!-- Column 1: Abertura -->
+            <div class="graph-column" id="col-1">
+              <div class="column-header">Abertura</div>
+              @for (ev of getEventsByCol(1); track ev.id) {
+                <div 
+                  [id]="'node-' + ev.id"
+                  class="graph-node-card"
+                  [class.active]="isEventActive(ev)"
+                  [class.selected]="selectedEvent && selectedEvent.id === ev.id"
+                  (click)="onNodeClick(ev)">
+                  <div class="node-header">
+                    <span class="node-title">{{ ev.event_type }}</span>
+                    <button class="node-action">⋮</button>
+                  </div>
+                  <div class="node-meta">ID: Ticket-{{ ev.ticket_id }}</div>
+                  <div class="node-meta">Timestamp: {{ ev.created_at | date:'HH:mm:ss' }}</div>
+                  <div class="node-payload-inline">
+                    <pre><code>{{ getInlinePayload(ev) }}</code></pre>
+                  </div>
+                  <div class="node-footer">Connections ➔</div>
                 </div>
-              </div>
+              }
             </div>
-          }
 
-          <!-- Visual timeline list -->
-          <div class="timeline-list">
-            @for (ev of filteredEvents; track ev.id; let idx = $index) {
-              <div 
-                class="timeline-item" 
-                [class.active]="selectedEventIndex === idx"
-                (click)="selectEvent(idx)">
-                <div class="timeline-line"></div>
-                <div class="timeline-node" [class]="ev.event_type.toLowerCase()"></div>
-                
-                <div class="timeline-content">
-                  <div class="timeline-item-header">
-                    <span class="event-type-badge" [class]="ev.event_type.toLowerCase()">
+            <!-- Column 2: Atribuição / Contratos -->
+            <div class="graph-column" id="col-2">
+              <div class="column-header">Distribuição</div>
+              @for (ev of getEventsByCol(2); track ev.id) {
+                <div 
+                  [id]="'node-' + ev.id"
+                  class="graph-node-card"
+                  [class.active]="isEventActive(ev)"
+                  [class.selected]="selectedEvent && selectedEvent.id === ev.id"
+                  (click)="onNodeClick(ev)">
+                  <div class="node-header">
+                    <span class="node-title">{{ ev.event_type }}</span>
+                    <button class="node-action">⋮</button>
+                  </div>
+                  <div class="node-meta">ID: Ticket-{{ ev.ticket_id }}</div>
+                  <div class="node-meta">Timestamp: {{ ev.created_at | date:'HH:mm:ss' }}</div>
+                  <div class="node-payload-inline">
+                    <pre><code>{{ getInlinePayload(ev) }}</code></pre>
+                  </div>
+                  <div class="node-footer">Connections ➔</div>
+                </div>
+              }
+            </div>
+
+            <!-- Column 3: Agendamentos -->
+            <div class="graph-column" id="col-3">
+              <div class="column-header">Agendamentos</div>
+              @for (ev of getEventsByCol(3); track ev.id) {
+                <div 
+                  [id]="'node-' + ev.id"
+                  class="graph-node-card"
+                  [class.active]="isEventActive(ev)"
+                  [class.selected]="selectedEvent && selectedEvent.id === ev.id"
+                  (click)="onNodeClick(ev)">
+                  <div class="node-header">
+                    <span class="node-title">{{ ev.event_type }}</span>
+                    <button class="node-action">⋮</button>
+                  </div>
+                  <div class="node-meta">ID: Ticket-{{ ev.ticket_id }}</div>
+                  <div class="node-meta">Timestamp: {{ ev.created_at | date:'HH:mm:ss' }}</div>
+                  <div class="node-payload-inline">
+                    <pre><code>{{ getInlinePayload(ev) }}</code></pre>
+                  </div>
+                  <div class="node-footer">Connections ➔</div>
+                </div>
+              }
+            </div>
+
+            <!-- Column 4: Visita Status / Resolução / Erros -->
+            <div class="graph-column" id="col-4">
+              <div class="column-header">Atendimento & Erros</div>
+              @for (ev of getEventsByCol(4); track ev.id) {
+                <div 
+                  [id]="'node-' + ev.id"
+                  class="graph-node-card"
+                  [class.active]="isEventActive(ev)"
+                  [class.selected]="selectedEvent && selectedEvent.id === ev.id"
+                  [class.error-node]="ev.event_type === 'system_error'"
+                  (click)="onNodeClick(ev)">
+                  <div class="node-header">
+                    <span class="node-title">
+                      @if (ev.event_type === 'system_error') { ⚠️ }
                       {{ ev.event_type }}
                     </span>
-                    <span class="time">{{ ev.created_at | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+                    <button class="node-action">⋮</button>
                   </div>
-                  <div class="timeline-body">
-                    @if (ev.event_type === 'ticket_created') {
-                      Chamado registrado com tipo <strong>{{ ev.payload.type || 'SUPPORT' }}</strong>. Prioridade: <strong>{{ ev.payload.priority }}</strong>.
-                    } @else if (ev.event_type === 'ticket_assigned') {
-                      Atendente atribuído: <strong>{{ ev.payload.assigned_to }}</strong>.
-                    } @else if (ev.event_type === 'ticket_forwarded') {
-                      Chamado encaminhado. Status alterado para: <strong>{{ ev.payload.status }}</strong>.
-                    } @else if (ev.event_type === 'ticket_resolved') {
-                      Chamado resolvido / finalizado.
-                    } @else if (ev.event_type === 'appointment_scheduled') {
-                      Visita técnica agendada para <strong>{{ ev.payload.technician }}</strong> em <strong>{{ ev.payload.scheduled_time | date:'dd/MM/yyyy HH:mm' }}</strong>.
-                    } @else if (ev.event_type === 'appointment_rescheduled') {
-                      Visita técnica reagendada para: <strong>{{ ev.payload.scheduled_time | date:'dd/MM/yyyy HH:mm' }}</strong>.
-                    } @else if (ev.event_type === 'appointment_cancelled') {
-                      Visita técnica cancelada. Motivo: <em style="color: #f87171;">"{{ ev.payload.reason }}"</em>.
-                    } @else if (ev.event_type === 'appointment_status_changed') {
-                      Técnico atualizou status para: <strong>{{ ev.payload.status }}</strong>.
-                    } @else if (ev.event_type === 'contract_cancelled') {
-                      Contrato de assinatura cancelado pelo setor de retenção.
-                    } @else if (ev.event_type === 'system_error') {
-                      💥 <strong>Erro no Sistema:</strong> <span style="color: #f87171;">{{ ev.payload.message }}</span>
-                    }
+                  <div class="node-meta">ID: Ticket-{{ ev.ticket_id }}</div>
+                  <div class="node-meta">Timestamp: {{ ev.created_at | date:'HH:mm:ss' }}</div>
+                  <div class="node-payload-inline">
+                    <pre><code>{{ getInlinePayload(ev) }}</code></pre>
                   </div>
+                  <div class="node-footer">Connections ➔</div>
                 </div>
-              </div>
-            } @empty {
-              <div class="empty-state">Nenhum evento corresponde aos filtros da linha do tempo.</div>
-            }
+              }
+            </div>
           </div>
-        } @else {
-          <div class="no-selection-state">
-            <span class="inspect-icon">🔍</span>
-            <h3>Nenhum Chamado Selecionado</h3>
-            <p>Selecione um chamado na lista lateral para iniciar a investigação temporal.</p>
-          </div>
-        }
-      </div>
+        </div>
+      } @else {
+        <div class="no-ticket-state">
+          <div class="inspect-icon">⚡</div>
+          <h3>Aguardando Parâmetros</h3>
+          <p>Nenhum chamado foi selecionado para monitoramento. Use a busca acima ou retorne para a <a routerLink="/tickets" style="color: #6366f1; text-decoration: underline;">lista de chamados</a>.</p>
+        </div>
+      }
     </main>
 
-    <!-- Right Column: Inspector panel -->
-    <section class="inspector-panel">
-      <div class="glass-card inspector-card">
-        @if (selectedTicketId !== null) {
-          <h2>Inspetor de Estado</h2>
-          
-          <!-- Reconstructed fields display -->
-          @if (reconstructedState) {
-            <div class="state-preview">
-              <h3>Estado Reconstruído</h3>
-              <div class="state-grid">
-                <div class="state-field">
-                  <span class="label">ID:</span>
-                  <span class="val">#{{ reconstructedState.id }}</span>
-                </div>
-                <div class="state-field">
-                  <span class="label">Protocolo (Atendimento):</span>
-                  <span class="valHighlight">#{{ reconstructedState.atendimento_id }}</span>
-                </div>
-                <div class="state-field">
-                  <span class="label">Tipo de Chamado:</span>
-                  <span class="val badge type-badge" [class]="reconstructedState.type.toLowerCase()">
-                    {{ reconstructedState.type }}
-                  </span>
-                </div>
-                <div class="state-field">
-                  <span class="label">Assunto:</span>
-                  <span class="val">{{ reconstructedState.title }}</span>
-                </div>
-                <div class="state-field">
-                  <span class="label">Status:</span>
-                  <span class="val badge status-badge" [class]="reconstructedState.status.toLowerCase()">
-                    {{ reconstructedState.status }}
-                  </span>
-                </div>
-                <div class="state-field">
-                  <span class="label">Atendente:</span>
-                  <span class="val">👤 {{ reconstructedState.assigned_to }}</span>
-                </div>
-                
-                @if (reconstructedState.type === 'RETENTION') {
-                  <div class="state-field" style="border-top: 1px dashed rgba(255,255,255,0.05); padding-top: 0.5rem; margin-top: 0.25rem;">
-                    <span class="label">Contrato:</span>
-                    <span class="val">{{ reconstructedState.contract_id }}</span>
-                  </div>
-                  <div class="state-field">
-                    <span class="label">Status do Contrato:</span>
-                    <span class="val badge status-badge" [class]="reconstructedState.contract_status.toLowerCase()">
-                      {{ reconstructedState.contract_status }}
-                    </span>
-                  </div>
-                }
+    <!-- RIGHT SIDEBAR: Technical Details Panel -->
+    <aside class="technical-inspector">
+      <div class="inspector-title">Technical Event Details: {{ selectedEvent?.event_type || 'None' }}</div>
+      
+      @if (selectedEvent) {
+        <!-- JSON Payload Block -->
+        <div class="inspector-section">
+          <div class="section-label">Payload (JSON)</div>
+          <div class="json-payload-container">
+            <pre><code>{{ selectedEvent.payload | json }}</code></pre>
+          </div>
+        </div>
 
-                <!-- Nested Appointment Reconstructed Details -->
-                @if (reconstructedState.appointment) {
-                  <div class="state-field" style="border-top: 1px dashed rgba(255,255,255,0.05); padding-top: 0.5rem; margin-top: 0.25rem;">
-                    <span class="label">Técnico Agendado:</span>
-                    <span class="val">🛠️ {{ reconstructedState.appointment.technician }}</span>
-                  </div>
-                  <div class="state-field">
-                    <span class="label">Status Visita:</span>
-                    <span class="val badge status-badge" [class]="reconstructedState.appointment.status.toLowerCase()">
-                      {{ reconstructedState.appointment.status }}
-                    </span>
-                  </div>
-                  @if (reconstructedState.appointment.cancellation_reason) {
-                    <div class="state-field" style="flex-direction: column; align-items: flex-start;">
-                      <span class="label">Motivo Cancelamento:</span>
-                      <span class="val" style="color: #f87171; white-space: normal; margin-top: 0.2rem;">
-                        {{ reconstructedState.appointment.cancellation_reason }}
-                      </span>
-                    </div>
-                  }
-                }
+        <!-- Metadata Section -->
+        @if (selectedNodeMetadata) {
+          <div class="inspector-section">
+            <div class="section-label">Metadata</div>
+            <div class="meta-field">
+              <span class="meta-lbl">Aggregate Version:</span>
+              <span class="meta-val">{{ selectedNodeMetadata.aggregateVersion }}</span>
+            </div>
+            <div class="meta-field">
+              <span class="meta-lbl">Event ID:</span>
+              <span class="meta-val">{{ selectedNodeMetadata.eventId }}</span>
+            </div>
+            <div class="meta-field">
+              <span class="meta-lbl">Transaction ID:</span>
+              <span class="meta-val font-mono">{{ selectedNodeMetadata.transactionId }}</span>
+            </div>
+            <div class="meta-field">
+              <span class="meta-lbl">Causal Link ID:</span>
+              <span class="meta-val font-mono">{{ selectedNodeMetadata.causalLinkId }}</span>
+            </div>
+          </div>
 
-                <div class="state-field" style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.5rem;">
-                  <span class="label">Atualizado até:</span>
-                  <span class="val time">{{ reconstructedState.updated_at | date:'dd/MM/yyyy HH:mm:ss' }}</span>
-                </div>
+          <!-- System Context Section -->
+          <div class="inspector-section">
+            <div class="section-label">System Context (Outbox/MQ)</div>
+            <div class="meta-field">
+              <span class="meta-lbl">Outbox Status:</span>
+              <span class="meta-val pill ok">Published</span>
+            </div>
+            <div class="meta-field">
+              <span class="meta-lbl">RabbitMQ Queue:</span>
+              <span class="meta-val">{{ selectedNodeMetadata.rabbitmqQueue }}</span>
+            </div>
+            <div class="meta-field">
+              <span class="meta-lbl">Routing Key:</span>
+              <span class="meta-val font-mono">{{ selectedNodeMetadata.routingKey }}</span>
+            </div>
+            <div class="meta-field">
+              <span class="meta-lbl">RabbitMQ Message ID:</span>
+              <span class="meta-val font-mono">{{ selectedNodeMetadata.rabbitmqMessageId }}</span>
+            </div>
+          </div>
+
+          <!-- Related Errors Section -->
+          @if (selectedNodeMetadata.relatedErrors) {
+            <div class="inspector-section">
+              <div class="section-label text-error">Related Errors</div>
+              <div class="error-stack-container">
+                <a class="error-stack-link" style="cursor: pointer;">
+                  {{ selectedNodeMetadata.relatedErrors }}
+                </a>
               </div>
             </div>
-
-            <!-- Warnings/Errors list in Reconstructed State -->
-            @if (reconstructedState.errors && reconstructedState.errors.length > 0) {
-              <div class="glass-card bg-dark-cancel" style="padding: 0.9rem; margin-bottom: 1.5rem;">
-                <h3 style="color: #f87171; font-size: 0.8rem; margin: 0 0 0.5rem 0;">💥 ERROS CAPTURADOS NESTE CHAMADO</h3>
-                <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.8rem; color: #fca5a5;">
-                  @for (errStr of reconstructedState.errors; track errStr) {
-                    <li style="margin-bottom: 0.4rem;">{{ errStr }}</li>
-                  }
-                </ul>
-              </div>
-            }
           }
-
-          <!-- JSON inspector views -->
-          <div class="json-views">
-            <div class="json-box">
-              <h3>JSON Estado Reconstruído (State)</h3>
-              <pre><code>{{ reconstructedState | json }}</code></pre>
-            </div>
-
-            <div class="json-box">
-              <h3>JSON Evento Original (Raw Event)</h3>
-              <pre><code>{{ selectedEvent | json }}</code></pre>
-            </div>
-          </div>
-        } @else {
-          <div class="no-selection-state">
-            <span class="inspect-icon">⚙️</span>
-            <h3>Aguardando Inspeção</h3>
-            <p>Selecione um chamado e mova-se no tempo para visualizar a reconstrução do estado correspondente.</p>
-          </div>
         }
+      } @else {
+        <div class="empty-inspector">Selecione um nó no fluxograma para ver as especificações técnicas da mensagem.</div>
+      }
+      
+      <!-- Bottom Pagination dots/arrows simulated -->
+      <div class="inspector-pager">
+        <button class="pager-btn" [disabled]="selectedEventIndex <= 0" (click)="selectEvent(selectedEventIndex - 1)">◀</button>
+        <span class="pager-info">{{ selectedEventIndex + 1 }} / {{ filteredEvents.length }}</span>
+        <button class="pager-btn" [disabled]="selectedEventIndex >= filteredEvents.length - 1" (click)="selectEvent(selectedEventIndex + 1)">▶</button>
       </div>
-    </section>
+    </aside>
 
   </div>
 </div>

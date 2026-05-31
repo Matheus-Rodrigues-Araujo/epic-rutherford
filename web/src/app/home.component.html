@@ -1,0 +1,101 @@
+<div class="home-container">
+  <!-- Header Bar -->
+  <header class="global-header">
+    <div class="header-left">
+      <button class="menu-btn">☰</button>
+      <div class="logo">
+        <span class="logo-icon">⚡</span> LOGO
+      </div>
+    </div>
+    
+    <div class="header-right">
+      <div class="search-box">
+        <input 
+          type="text" 
+          #globalSearch
+          (keyup.enter)="onGlobalSearch(globalSearch.value); globalSearch.value=''"
+          placeholder="Busca global omni-canal (Ticket ID, Contrato, etc)..." />
+        <span class="search-icon">🔍</span>
+      </div>
+      <button class="settings-btn">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Systems Content -->
+  <main class="home-main">
+    <h2 class="section-title">Sistemas</h2>
+    
+    <div class="systems-grid">
+      <!-- TICKET INVESTIGATOR Card -->
+      <div class="system-card" (click)="navigateToTickets()">
+        <div class="card-header">
+          <div class="card-title-area">
+            <span class="system-icon active-sys">🖥️</span>
+            <h3>TICKET INVESTIGATOR</h3>
+          </div>
+          <button class="action-menu-btn">⋮</button>
+        </div>
+        
+        <div class="card-status">
+          <span class="status-pill ok">Status: OK</span>
+        </div>
+        
+        <div class="card-metrics">
+          <div class="metric-item">
+            <span class="metric-label">Event Rate</span>
+            <span class="metric-value">500 e/s</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Error Rate</span>
+            <span class="metric-value">0.1%</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Outbox Lag</span>
+            <span class="metric-value">12ms</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- E-commerce Platform Card -->
+      <div class="system-card static-card">
+        <div class="card-header">
+          <div class="card-title-area">
+            <span class="system-icon warning-sys">🛒</span>
+            <h3>E-commerce Platform</h3>
+          </div>
+          <button class="action-menu-btn">⋮</button>
+        </div>
+        
+        <div class="card-status">
+          <span class="status-pill warning">Status: Warning</span>
+        </div>
+        
+        <div class="card-metrics">
+          <div class="metric-item">
+            <span class="metric-label">Event Rate</span>
+            <span class="metric-value">1200 e/s</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Error Rate</span>
+            <span class="metric-value">2.5%</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Outbox Lag</span>
+            <span class="metric-value">250ms</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Infrastructure Health Footer -->
+  <footer class="home-footer">
+    <div class="footer-health-bar">
+      <span class="health-item"><span class="bullet ok">●</span> RabbitMQ Cluster: <strong class="green-text">OK</strong></span>
+      <span class="footer-divider">|</span>
+      <span class="health-item"><span class="bullet ok">●</span> Postgres (Event Store): <strong class="green-text">OK</strong></span>
+      <span class="footer-divider">|</span>
+      <span class="health-item"><span class="bullet ok">●</span> Go Services: <strong class="green-text">3/3 Active</strong></span>
+    </div>
+  </footer>
+</div>
