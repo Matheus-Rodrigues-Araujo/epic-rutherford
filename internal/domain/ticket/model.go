@@ -1,11 +1,47 @@
-package domain
+package ticket
 
 import (
 	"encoding/json"
 	"time"
 )
 
-// Event represents a ticket event stored in the databases.
+// Ticket representa a entidade de um chamado de suporte ou retenção no sistema de escrita (CRM).
+type Ticket struct {
+	ID             int64     `json:"id"`
+	AtendimentoID  int       `json:"atendimento_id"`
+	Title          string    `json:"title"`
+	Description    string    `json:"description"`
+	Status         string    `json:"status"`
+	AssignedTo     string    `json:"assigned_to"`
+	Priority       string    `json:"priority"`
+	Type           string    `json:"type"`
+	ContractID     string    `json:"contract_id"`
+	ContractStatus string    `json:"contract_status"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+// Appointment representa o agendamento de um técnico associado a um chamado.
+type Appointment struct {
+	ID                 int64     `json:"id"`
+	TicketID           int64     `json:"ticket_id"`
+	Technician         string    `json:"technician"`
+	ScheduledTime      time.Time `json:"scheduled_time"`
+	Status             string    `json:"status"`
+	CancellationReason string    `json:"cancellation_reason"`
+}
+
+// OutboxEvent representa um evento pendente de publicação no padrão de Transactional Outbox.
+type OutboxEvent struct {
+	ID            int64     `json:"id"`
+	AggregateType string    `json:"aggregate_type"`
+	AggregateID   int64     `json:"aggregate_id"`
+	EventType     string    `json:"event_type"`
+	Payload       string    `json:"payload"`
+	CreatedAt     time.Time `json:"created_at"`
+	Processed     bool      `json:"processed"`
+}
+
+// Event representa um evento de chamado lido a partir das mensagens projetadas (lado de leitura).
 type Event struct {
 	ID        int             `json:"id"`
 	TicketID  int             `json:"ticket_id"`
@@ -14,7 +50,7 @@ type Event struct {
 	CreatedAt time.Time       `json:"created_at"`
 }
 
-// AppointmentState represents the state of a technician service appointment.
+// AppointmentState representa o estado reconstruído de um agendamento de técnico.
 type AppointmentState struct {
 	Technician         string    `json:"technician"`
 	ScheduledTime      time.Time `json:"scheduled_time"`
@@ -22,7 +58,7 @@ type AppointmentState struct {
 	CancellationReason string    `json:"cancellation_reason"`
 }
 
-// TicketState is the reconstructed state of a ticket at a given timestamp.
+// TicketState representa o estado consolidado reconstruído de um chamado a partir de seus eventos históricos.
 type TicketState struct {
 	ID             int               `json:"id"`
 	AtendimentoID  int               `json:"atendimento_id"`
@@ -31,15 +67,15 @@ type TicketState struct {
 	Status         string            `json:"status"`
 	AssignedTo     string            `json:"assigned_to"`
 	Priority       string            `json:"priority"`
-	Type           string            `json:"type"`            // "SUPPORT" or "RETENTION"
-	ContractID     string            `json:"contract_id"`     // only for RETENTION
-	ContractStatus string            `json:"contract_status"` // "ACTIVE" or "CANCELLED"
+	Type           string            `json:"type"`            // "SUPPORT" ou "RETENTION"
+	ContractID     string            `json:"contract_id"`     // Apenas para RETENTION
+	ContractStatus string            `json:"contract_status"` // "ACTIVE" ou "CANCELLED"
 	Appointment    *AppointmentState `json:"appointment,omitempty"`
 	Errors         []string          `json:"errors,omitempty"`
 	UpdatedAt      time.Time         `json:"updated_at"`
 }
 
-// Reconstruct builds the state of a ticket by sequentially applying the given events.
+// Reconstruct reconstrói o estado de um chamado a partir de uma sequência ordenada de eventos históricos.
 func Reconstruct(events []Event) TicketState {
 	var state TicketState
 	for _, event := range events {
@@ -85,7 +121,6 @@ func Reconstruct(events []Event) TicketState {
 				}
 			}
 		case "ticket_forwarded":
-			// Forwarded status update
 			var p struct {
 				Status string `json:"status"`
 			}

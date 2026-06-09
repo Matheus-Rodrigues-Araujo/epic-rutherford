@@ -1,4 +1,4 @@
-package domain
+package ticket
 
 import (
 	"encoding/json"
@@ -6,6 +6,7 @@ import (
 	"time"
 )
 
+// TestReconstructV2 testa a reconstrução do estado do ticket a partir de eventos mockados.
 func TestReconstructV2(t *testing.T) {
 	now := time.Now()
 	events := []Event{

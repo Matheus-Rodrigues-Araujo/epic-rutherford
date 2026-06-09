@@ -3,195 +3,133 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"time"
 
-	"crm-investigator/internal/infrastructure"
+	"crm-investigator/internal/application/ticket"
+	"crm-investigator/internal/infrastructure/database"
+	"crm-investigator/internal/infrastructure/persistence"
+	"crm-investigator/internal/infrastructure/rabbitmq"
 
-	"github.com/Masterminds/squirrel"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
-type OutboxEvent struct {
-	ID            int64
-	AggregateType string
-	AggregateID   int64
-	EventType     string
-	Payload       string
-	CreatedAt     time.Time
+// RabbitMQPublisher implementa o ticket.EventPublisher enviando mensagens para a fila do RabbitMQ.
+type RabbitMQPublisher struct {
+	rmqConn *rabbitmq.RabbitMQConn
+}
+
+// Publish declara a fila caso necessário e publica a mensagem JSON de forma persistente.
+func (p *RabbitMQPublisher) Publish(ctx context.Context, eventJSON []byte) error {
+	queueName := "ticket_events"
+	_, err := p.rmqConn.Channel.QueueDeclare(
+		queueName,
+		true,  // durável
+		false, // delete when unused
+		false, // exclusivo
+		false, // no-wait
+		nil,
+	)
+	if err != nil {
+		return fmt.Errorf("falha ao declarar fila no publisher: %w", err)
+	}
+
+	err = p.rmqConn.Channel.PublishWithContext(
+		ctx,
+		"",        // exchange
+		queueName, // routing key (nome da fila)
+		false,
+		false,
+		amqp.Publishing{
+			ContentType:  "application/json",
+			Body:         eventJSON,
+			DeliveryMode: amqp.Persistent,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("falha ao publicar mensagem no amqp: %w", err)
+	}
+
+	return nil
+}
+
+// HTTPPublisher implementa o ticket.EventPublisher enviando requisições POST HTTP diretas para a API.
+type HTTPPublisher struct {
+	apiURL string
+	client *http.Client
+}
+
+// Publish realiza uma requisição POST enviando o payload do evento para o endpoint de projeção da API.
+func (p *HTTPPublisher) Publish(ctx context.Context, eventJSON []byte) error {
+	url := fmt.Sprintf("%s/api/projector/events", p.apiURL)
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(eventJSON))
+	if err != nil {
+		return fmt.Errorf("falha ao criar requisicao post: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := p.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("falha na requisicao http post para o projector: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		return fmt.Errorf("projector retornou codigo de status invalido: %d", resp.StatusCode)
+	}
+
+	return nil
 }
 
 func main() {
-	// Initialize Legacy DB connection
-	dbConn, err := infrastructure.InitDB("legacy_crm", "./legacy_crm.db")
+	// Inicializa banco de escrita (CRM)
+	dbConn, err := database.InitDB("legacy_crm", "./legacy_crm.db")
 	if err != nil {
-		log.Fatalf("Failed to initialize legacy database for worker: %v", err)
+		log.Fatalf("Worker: falha ao inicializar o banco de dados: %v", err)
 	}
 	defer dbConn.DB.Close()
 
-	log.Printf("Worker connected to legacy database (Type: %s)", dbConn.Type)
+	log.Printf("Worker conectado ao banco do CRM legado (Tipo: %s)", dbConn.Type)
 
-	// Try initializing RabbitMQ
-	var rmq *infrastructure.RabbitMQConn
-	useHTTPFallback := false
+	var pub ticket.EventPublisher
 
-	rmq, err = infrastructure.InitRabbitMQ()
+	// Inicializa conexão com RabbitMQ
+	rmq, err := rabbitmq.InitRabbitMQ()
 	if err != nil {
-		log.Printf("RabbitMQ initialization failed: %v", err)
-		log.Printf("Worker will fall back to direct HTTP forwarding to the API server.")
-		useHTTPFallback = true
-	}
-	defer rmq.Close()
-	log.Printf("Worker connected to RabbitMQ successfully.")
+		log.Printf("Worker: conexao com RabbitMQ falhou: %v", err)
+		log.Printf("Worker: entrando em modo fallback de transmissao via HTTP POST direta.")
 
-	apiURL := os.Getenv("API_URL")
-	if apiURL == "" {
-		apiURL = "http://localhost:8080"
+		apiURL := os.Getenv("API_URL")
+		if apiURL == "" {
+			apiURL = "http://localhost:8080"
+		}
+		pub = &HTTPPublisher{
+			apiURL: apiURL,
+			client: &http.Client{Timeout: 5 * time.Second},
+		}
+	} else {
+		defer rmq.Close()
+		log.Printf("Worker conectado ao RabbitMQ com sucesso.")
+		pub = &RabbitMQPublisher{rmqConn: rmq}
 	}
+
+	// Inicializa o repositório de escrita e o WorkerService
+	repoFactory := persistence.NewTicketRepositoryFactory(dbConn)
+	repo := repoFactory.New(nil) // Operação sem transação de escopo longo ativa no início
+	workerService := ticket.NewWorkerService(repo, pub)
 
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 
-	log.Println("Outbox Worker daemon started. Polling outbox_events every 2s...")
+	log.Println("Worker de Outbox em execucao. Escaneando outbox_events a cada 2s...")
 
+	ctx := context.Background()
 	for range ticker.C {
-		processOutbox(dbConn, rmq, useHTTPFallback, apiURL)
-	}
-}
-
-func processOutbox(dbConn *infrastructure.DbConn, rmq *infrastructure.RabbitMQConn, useHTTPFallback bool, apiURL string) {
-	// 1. Fetch unprocessed events
-	query, args, err := dbConn.Builder.Select("id", "aggregate_type", "aggregate_id", "event_type", "payload", "created_at").
-		From("outbox_events").
-		Where(squirrel.Eq{"processed": false}).
-		OrderBy("id ASC").
-		Limit(100).ToSql()
-
-	if err != nil {
-		log.Printf("Failed to build SQL query: %v", err)
-		return
-	}
-
-	rows, err := dbConn.DB.Query(query, args...)
-	if err != nil {
-		log.Printf("Failed to query outbox: %v", err)
-		return
-	}
-	defer rows.Close()
-
-	var events []OutboxEvent
-	for rows.Next() {
-		var ev OutboxEvent
-		err := rows.Scan(&ev.ID, &ev.AggregateType, &ev.AggregateID, &ev.EventType, &ev.Payload, &ev.CreatedAt)
-		if err != nil {
-			log.Printf("Failed to scan row: %v", err)
-			continue
-		}
-		events = append(events, ev)
-	}
-
-	if len(events) == 0 {
-		return
-	}
-
-	log.Printf("Found %d unprocessed outbox events. Processing...", len(events))
-
-	for _, ev := range events {
-		// Map event to standard JSON structure
-		eventData := map[string]interface{}{
-			"id":         ev.ID,
-			"ticket_id":  ev.AggregateID,
-			"event_type": ev.EventType,
-			"payload":    json.RawMessage(ev.Payload),
-			"created_at": ev.CreatedAt,
-		}
-
-		eventJSON, err := json.Marshal(eventData)
-		if err != nil {
-			log.Printf("Failed to marshal event ID %d: %v", ev.ID, err)
-			continue
-		}
-
-		success := false
-		if !useHTTPFallback && rmq != nil && rmq.Channel != nil {
-			// Publish to RabbitMQ
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			queueName := "ticket_events"
-			_, err = rmq.Channel.QueueDeclare(
-				queueName,
-				true,  // durable
-				false, // delete when unused
-				false, // exclusive
-				false, // no-wait
-				nil,
-			)
-			if err == nil {
-				err = rmq.Channel.PublishWithContext(
-					ctx,
-					"",        // exchange
-					queueName, // routing key (queue name)
-					false,
-					false,
-					amqp.Publishing{
-						ContentType:  "application/json",
-						Body:         eventJSON,
-						DeliveryMode: amqp.Persistent,
-					},
-				)
-			}
-			cancel()
-
-			if err != nil {
-				log.Printf("Failed to publish event ID %d to RabbitMQ: %v. Retrying next loop.", ev.ID, err)
-				continue
-			}
-			success = true
-		} else {
-			// Publish via HTTP POST to the API Projector route
-			url := fmt.Sprintf("%s/api/projector/events", apiURL)
-			req, err := http.NewRequest("POST", url, bytes.NewBuffer(eventJSON))
-			if err != nil {
-				log.Printf("Failed to create HTTP request for event ID %d: %v", ev.ID, err)
-				continue
-			}
-			req.Header.Set("Content-Type", "application/json")
-
-			client := &http.Client{Timeout: 5 * time.Second}
-			resp, err := client.Do(req)
-			if err != nil {
-				log.Printf("HTTP request failed for event ID %d: %v", ev.ID, err)
-				continue
-			}
-			resp.Body.Close()
-
-			if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
-				log.Printf("API returned error status %d for event ID %d", resp.StatusCode, ev.ID)
-				continue
-			}
-			success = true
-		}
-
-		if success {
-			// Mark event as processed in the legacy DB
-			updateQuery, updateArgs, err := dbConn.Builder.Update("outbox_events").
-				Set("processed", true).
-				Where(squirrel.Eq{"id": ev.ID}).ToSql()
-
-			if err != nil {
-				log.Printf("Failed to build update query: %v", err)
-				continue
-			}
-
-			_, err = dbConn.DB.Exec(updateQuery, updateArgs...)
-			if err != nil {
-				log.Printf("Failed to mark event ID %d as processed: %v", ev.ID, err)
-			} else {
-				log.Printf("Successfully processed and forwarded event ID %d", ev.ID)
-			}
+		if err := workerService.ProcessOutbox(ctx); err != nil {
+			log.Printf("Worker: falha ao processar outbox: %v", err)
 		}
 	}
 }

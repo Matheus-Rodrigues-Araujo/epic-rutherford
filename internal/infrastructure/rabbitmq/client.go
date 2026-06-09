@@ -1,4 +1,4 @@
-package infrastructure
+package rabbitmq
 
 import (
 	"fmt"
@@ -7,13 +7,14 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
-// RabbitMQConn wraps the RabbitMQ connection and channel.
+// RabbitMQConn encapsula a conexão amqp ativa e o canal de comunicação aberto com o RabbitMQ.
 type RabbitMQConn struct {
 	Conn    *amqp.Connection
 	Channel *amqp.Channel
 }
 
-// InitRabbitMQ establishes connection to RabbitMQ server.
+// InitRabbitMQ estabelece a conexão e cria um canal de comunicação com o broker de mensagens RabbitMQ.
+// Caso a variável de ambiente RABBITMQ_URL não esteja preenchida, assume o endereço padrão de localhost.
 func InitRabbitMQ() (*RabbitMQConn, error) {
 	url := os.Getenv("RABBITMQ_URL")
 	if url == "" {
@@ -22,13 +23,13 @@ func InitRabbitMQ() (*RabbitMQConn, error) {
 
 	conn, err := amqp.Dial(url)
 	if err != nil {
-		return nil, fmt.Errorf("failed to dial RabbitMQ at %s: %w", url, err)
+		return nil, fmt.Errorf("falha ao conectar no RabbitMQ em %s: %w", url, err)
 	}
 
 	ch, err := conn.Channel()
 	if err != nil {
 		conn.Close()
-		return nil, fmt.Errorf("failed to open a channel: %w", err)
+		return nil, fmt.Errorf("falha ao abrir canal de comunicacao no RabbitMQ: %w", err)
 	}
 
 	return &RabbitMQConn{
@@ -37,7 +38,7 @@ func InitRabbitMQ() (*RabbitMQConn, error) {
 	}, nil
 }
 
-// Close closes the RabbitMQ channel and connection.
+// Close fecha o canal de comunicação e encerra a conexão de rede com o RabbitMQ de forma segura.
 func (r *RabbitMQConn) Close() {
 	if r.Channel != nil {
 		_ = r.Channel.Close()
