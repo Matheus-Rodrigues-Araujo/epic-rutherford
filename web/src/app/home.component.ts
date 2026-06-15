@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
+import { AuthService } from './auth.service';
 
 @Component({
   selector: 'app-home',
@@ -11,6 +12,16 @@ import { Router, RouterModule } from '@angular/router';
 })
 export class HomeComponent {
   private router = inject(Router);
+  private authService = inject(AuthService);
+
+  get currentUser() {
+    return this.authService.currentUserValue;
+  }
+
+  logout() {
+    this.authService.logout();
+    this.router.navigate(['/login']);
+  }
 
   navigateToTickets() {
     this.router.navigate(['/tickets']);

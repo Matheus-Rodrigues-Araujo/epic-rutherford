@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"crm-investigator/internal/application"
 	"crm-investigator/internal/application/ticket"
+	"crm-investigator/internal/domain/user"
 	"crm-investigator/internal/infrastructure/database"
 	"crm-investigator/internal/infrastructure/persistence"
 	"crm-investigator/internal/infrastructure/rabbitmq"
@@ -32,6 +34,20 @@ func migrateSchema(dbConn *database.DbConn) error {
 				created_at TIMESTAMP NOT NULL
 			);
 		`)
+		if err != nil {
+			return err
+		}
+		_, err = dbConn.DB.Exec(`
+			CREATE TABLE IF NOT EXISTS users (
+				id SERIAL PRIMARY KEY,
+				username VARCHAR(100) UNIQUE NOT NULL,
+				email VARCHAR(150) UNIQUE NOT NULL,
+				birthdate VARCHAR(50) NOT NULL,
+				role VARCHAR(100) NOT NULL,
+				password VARCHAR(255) NOT NULL,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+			);
+		`)
 	} else {
 		_, err = dbConn.DB.Exec(`
 			CREATE TABLE IF NOT EXISTS ticket_events (
@@ -41,6 +57,20 @@ func migrateSchema(dbConn *database.DbConn) error {
 				event_type TEXT NOT NULL,
 				payload TEXT NOT NULL,
 				created_at TIMESTAMP NOT NULL
+			);
+		`)
+		if err != nil {
+			return err
+		}
+		_, err = dbConn.DB.Exec(`
+			CREATE TABLE IF NOT EXISTS users (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				username TEXT UNIQUE NOT NULL,
+				email TEXT UNIQUE NOT NULL,
+				birthdate TEXT NOT NULL,
+				role TEXT NOT NULL,
+				password TEXT NOT NULL,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 			);
 		`)
 	}
@@ -67,7 +97,14 @@ func main() {
 	// Configuração do repositório, caso de uso de projeção e handlers
 	readRepo := persistence.NewTicketReadRepository(dbConn)
 	projectorUc := ticket.NewProjectorUseCase(readRepo)
-	handler := interfaceshttp.NewAPIHandler(projectorUc, readRepo)
+
+	// Inicialização de autenticação e usuários
+	userRepo := persistence.NewUserRepository(dbConn)
+	userService := user.NewService()
+	registerUc := application.NewRegisterUseCase(userRepo, userService)
+	loginUc := application.NewLoginUseCase(userRepo)
+
+	handler := interfaceshttp.NewAPIHandler(projectorUc, readRepo, registerUc, loginUc)
 
 	// Inicializa RabbitMQ para o consumidor de eventos
 	rmq, err := rabbitmq.InitRabbitMQ()

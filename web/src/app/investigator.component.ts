@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { AuthService } from './auth.service';
 
 interface TicketState {
   id: number;
@@ -52,6 +53,16 @@ export class Investigator implements OnInit {
   private http = inject(HttpClient);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private authService = inject(AuthService);
+
+  get currentUser() {
+    return this.authService.currentUserValue;
+  }
+
+  logout() {
+    this.authService.logout();
+    this.router.navigate(['/login']);
+  }
   private api = 'http://localhost:8080/api';
 
   // State loaded from APIs

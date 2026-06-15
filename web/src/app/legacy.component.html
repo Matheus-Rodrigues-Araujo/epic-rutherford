@@ -5,10 +5,16 @@
       <span class="icon">🏛️</span>
       <h1>CRM <span class="gradient-text legacy-gradient">Principal Legado (Monolito)</span></h1>
     </div>
-    <div class="nav-links">
+    <div class="nav-links" style="display: flex; align-items: center; gap: 1rem;">
+      @if (currentUser) {
+        <span class="user-display" style="font-size: 0.9rem; color: #cbd5e1; display: flex; align-items: center; gap: 0.4rem;">
+          👤 {{ currentUser.username }} ({{ currentUser.role }})
+        </span>
+      }
       <a href="http://localhost:8080/investigator" target="_blank" class="btn btn-secondary btn-sm">
         Abrir Investigator 🕵️‍♂️
       </a>
+      <button class="logout-btn" (click)="logout()" title="Sair" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 0.5rem; padding: 0.4rem 0.6rem; color: #f87171; cursor: pointer; transition: all 0.2s ease; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 0.3rem;">🚪 Sair</button>
     </div>
   </header>
 

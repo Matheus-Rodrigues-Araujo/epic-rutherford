@@ -1,0 +1,149 @@
+<div class="register-wrapper">
+  <div class="glass-card register-card">
+    <div class="logo-section">
+      <span class="logo-icon">⚡</span>
+      <h1 class="gradient-text">THE QUESTION</h1>
+      <p class="subtitle">Crie sua conta para acessar o sistema</p>
+    </div>
+
+    @if (errorMessage) {
+      <div class="error-banner">
+        <span>⚠️</span> {{ errorMessage }}
+      </div>
+    }
+
+    @if (successMessage) {
+      <div class="success-banner">
+        <span>✅</span> {{ successMessage }}
+      </div>
+    }
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="register-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <div class="input-wrapper">
+            <input
+              id="username"
+              type="text"
+              formControlName="username"
+              placeholder="Ex: joaosilva"
+              [class.input-error]="registerForm.get('username')?.touched && registerForm.get('username')?.invalid"
+            />
+            <span class="input-icon">👤</span>
+          </div>
+          @if (registerForm.get('username')?.touched && registerForm.get('username')?.invalid) {
+            <span class="validation-error">Username deve ter no mínimo 3 caracteres</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="email">E-mail</label>
+          <div class="input-wrapper">
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="Ex: joao@email.com"
+              [class.input-error]="registerForm.get('email')?.touched && registerForm.get('email')?.invalid"
+            />
+            <span class="input-icon">📧</span>
+          </div>
+          @if (registerForm.get('email')?.touched && registerForm.get('email')?.invalid) {
+            <span class="validation-error">E-mail inválido</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="birthdate">Data de Nascimento</label>
+          <div class="input-wrapper">
+            <input
+              id="birthdate"
+              type="date"
+              formControlName="birthdate"
+              [class.input-error]="registerForm.get('birthdate')?.touched && registerForm.get('birthdate')?.invalid"
+            />
+            <span class="input-icon">📅</span>
+          </div>
+          @if (registerForm.get('birthdate')?.touched && registerForm.get('birthdate')?.invalid) {
+            <span class="validation-error">Data de nascimento é obrigatória</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="role">Cargo / Perfil</label>
+          <div class="input-wrapper">
+            <select
+              id="role"
+              formControlName="role"
+              [class.input-error]="registerForm.get('role')?.touched && registerForm.get('role')?.invalid"
+            >
+              <option value="" disabled selected>Selecione um cargo</option>
+              <option value="developer">Developer</option>
+              <option value="Product Manager">Product Manager</option>
+              <option value="QA Engineer">QA Engineer</option>
+              <option value="Designer">Designer</option>
+              <option value="Other">Outro</option>
+            </select>
+            <span class="input-icon">💼</span>
+          </div>
+          @if (registerForm.get('role')?.touched && registerForm.get('role')?.invalid) {
+            <span class="validation-error">Selecione um perfil</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="password">Senha</label>
+          <div class="input-wrapper">
+            <input
+              id="password"
+              type="password"
+              formControlName="password"
+              placeholder="Mínimo 6 caracteres"
+              [class.input-error]="registerForm.get('password')?.touched && registerForm.get('password')?.invalid"
+            />
+            <span class="input-icon">🔒</span>
+          </div>
+          @if (registerForm.get('password')?.touched && registerForm.get('password')?.invalid) {
+            <span class="validation-error">Senha deve ter no mínimo 6 caracteres</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirmar Senha</label>
+          <div class="input-wrapper">
+            <input
+              id="confirmPassword"
+              type="password"
+              formControlName="confirmPassword"
+              placeholder="Repita sua senha"
+              [class.input-error]="registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.invalid"
+            />
+            <span class="input-icon">🛡️</span>
+          </div>
+          @if (registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.invalid) {
+            <span class="validation-error">
+              @if (registerForm.get('confirmPassword')?.errors?.['passwordMismatch']) {
+                Senhas não coincidem
+              } @else {
+                Confirmação de senha é obrigatória
+              }
+            </span>
+          }
+        </div>
+      </div>
+
+      <button type="submit" class="submit-btn" [disabled]="loading">
+        @if (loading) {
+          <span class="spinner"></span> Cadastrando...
+        } @else {
+          Criar Conta ⚡
+        }
+      </button>
+    </form>
+
+    <div class="login-prompt">
+      Já tem uma conta? <a routerLink="/login">Faça login aqui</a>
+    </div>
+  </div>
+</div>

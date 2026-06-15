@@ -2,6 +2,8 @@ import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
+import { AuthService } from './auth.service';
 
 interface LegacyTicket {
   id: number;
@@ -32,6 +34,17 @@ interface LegacyTicket {
 })
 export class Legacy implements OnInit {
   private http = inject(HttpClient);
+  private router = inject(Router);
+  private authService = inject(AuthService);
+
+  get currentUser() {
+    return this.authService.currentUserValue;
+  }
+
+  logout() {
+    this.authService.logout();
+    this.router.navigate(['/login']);
+  }
   private api = 'http://localhost:8081';
 
   tickets: LegacyTicket[] = [];

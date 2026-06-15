@@ -42,4 +42,6 @@ func RegisterAPIRoutes(r *gin.Engine, handler *APIHandler) {
 	r.GET("/api/chamados/:id/events", handler.GetEvents)
 	r.GET("/api/chamados/:id/reconstruct", handler.ReconstructTicket)
 	r.POST("/api/projector/events", handler.ProjectEventHTTP)
+	r.POST("/api/auth/register", handler.Register)
+	r.POST("/api/auth/login", handler.Login)
 }

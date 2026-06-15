@@ -1,0 +1,63 @@
+<div class="login-wrapper">
+  <div class="glass-card login-card">
+    <div class="logo-section">
+      <span class="logo-icon">⚡</span>
+      <h1 class="gradient-text">THE QUESTION</h1>
+      <p class="subtitle">Faça login para acessar o painel investigator</p>
+    </div>
+
+    @if (errorMessage) {
+      <div class="error-banner">
+        <span>⚠️</span> {{ errorMessage }}
+      </div>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+      <div class="form-group">
+        <label for="usernameOrEmail">Username ou E-mail</label>
+        <div class="input-wrapper">
+          <input
+            id="usernameOrEmail"
+            type="text"
+            formControlName="usernameOrEmail"
+            placeholder="Digite seu username ou e-mail"
+            [class.input-error]="loginForm.get('usernameOrEmail')?.touched && loginForm.get('usernameOrEmail')?.invalid"
+          />
+          <span class="input-icon">👤</span>
+        </div>
+        @if (loginForm.get('usernameOrEmail')?.touched && loginForm.get('usernameOrEmail')?.invalid) {
+          <span class="validation-error">Username ou e-mail é obrigatório</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Senha</label>
+        <div class="input-wrapper">
+          <input
+            id="password"
+            type="password"
+            formControlName="password"
+            placeholder="Digite sua senha"
+            [class.input-error]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid"
+          />
+          <span class="input-icon">🔒</span>
+        </div>
+        @if (loginForm.get('password')?.touched && loginForm.get('password')?.invalid) {
+          <span class="validation-error">A senha é obrigatória</span>
+        }
+      </div>
+
+      <button type="submit" class="submit-btn" [disabled]="loading">
+        @if (loading) {
+          <span class="spinner"></span> Carregando...
+        } @else {
+          Entrar ⚡
+        }
+      </button>
+    </form>
+
+    <div class="register-prompt">
+      Não tem uma conta? <a routerLink="/register">Cadastre-se aqui</a>
+    </div>
+  </div>
+</div>

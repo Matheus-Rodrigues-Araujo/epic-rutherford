@@ -1,11 +1,13 @@
 package http
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
 	"time"
 
+	"crm-investigator/internal/application"
 	"crm-investigator/internal/application/ticket"
 	domain "crm-investigator/internal/domain/ticket"
 
@@ -16,13 +18,17 @@ import (
 type APIHandler struct {
 	projectorUc *ticket.ProjectorUseCase
 	readRepo    domain.ReadRepository
+	registerUc  *application.RegisterUseCase
+	loginUc     *application.LoginUseCase
 }
 
 // NewAPIHandler inicializa o controlador de endpoints HTTP do Investigator (lado de leitura).
-func NewAPIHandler(projectorUc *ticket.ProjectorUseCase, readRepo domain.ReadRepository) *APIHandler {
+func NewAPIHandler(projectorUc *ticket.ProjectorUseCase, readRepo domain.ReadRepository, registerUc *application.RegisterUseCase, loginUc *application.LoginUseCase) *APIHandler {
 	return &APIHandler{
 		projectorUc: projectorUc,
 		readRepo:    readRepo,
+		registerUc:  registerUc,
+		loginUc:     loginUc,
 	}
 }
 
@@ -127,3 +133,88 @@ func (h *APIHandler) ReconstructTicket(c *gin.Context) {
 	state := domain.Reconstruct(events)
 	c.JSON(http.StatusOK, state)
 }
+
+// RegisterRequest define a estrutura de dados recebida para criação de novo usuário.
+type RegisterRequest struct {
+	Username        string `json:"username" binding:"required"`
+	Email           string `json:"email" binding:"required"`
+	Birthdate       string `json:"birthdate" binding:"required"`
+	Role            string `json:"role" binding:"required"`
+	Password        string `json:"password" binding:"required"`
+	ConfirmPassword string `json:"confirm_password" binding:"required"`
+}
+
+// Register lida com a requisição de cadastro de um novo usuário.
+func (h *APIHandler) Register(c *gin.Context) {
+	var req RegisterRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Campos obrigatórios ausentes ou formato incorreto"})
+		return
+	}
+
+	if req.Password != req.ConfirmPassword {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "A senha e a confirmação de senha não coincidem"})
+		return
+	}
+
+	id, err := h.registerUc.Execute(
+		c.Request.Context(),
+		req.Username,
+		req.Email,
+		req.Birthdate,
+		req.Role,
+		req.Password,
+	)
+
+	if err != nil {
+		if errors.Is(err, application.ErrUsernameTaken) || errors.Is(err, application.ErrEmailTaken) {
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro interno ao cadastrar usuário: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"message": "Usuário cadastrado com sucesso",
+		"id":      id,
+	})
+}
+
+// LoginRequest define os campos esperados para a requisição de login.
+type LoginRequest struct {
+	UsernameOrEmail string `json:"username_or_email" binding:"required"`
+	Password        string `json:"password" binding:"required"`
+}
+
+// Login lida com a requisição de autenticação de um usuário.
+func (h *APIHandler) Login(c *gin.Context) {
+	var req LoginRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Campos username_or_email e password são obrigatórios"})
+		return
+	}
+
+	token, u, err := h.loginUc.Execute(c.Request.Context(), req.UsernameOrEmail, req.Password)
+	if err != nil {
+		if errors.Is(err, application.ErrInvalidCredentials) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Credenciais inválidas"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro interno de autenticação: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Login realizado com sucesso",
+		"token":   token,
+		"user": gin.H{
+			"id":       u.ID,
+			"username": u.Username,
+			"email":    u.Email,
+			"role":     u.Role,
+		},
+	})
+}
+
+

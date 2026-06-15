@@ -18,6 +18,11 @@
     </div>
     
     <div class="header-right">
+      @if (currentUser) {
+        <span class="user-display" style="margin-right: 1rem; font-size: 0.9rem; color: #cbd5e1; display: flex; align-items: center; gap: 0.4rem;">
+          👤 {{ currentUser.username }} ({{ currentUser.role }})
+        </span>
+      }
       <div class="search-box">
         <input 
           type="text" 
@@ -27,6 +32,7 @@
         <span class="search-icon">🔍</span>
       </div>
       <button class="settings-btn">⚙️</button>
+      <button class="logout-btn" (click)="logout()" title="Sair" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 0.5rem; padding: 0.5rem; color: #f87171; cursor: pointer; transition: all 0.2s ease; margin-left: 0.5rem; font-size: 1rem; display: flex; align-items: center; justify-content: center;">🚪</button>
     </div>
   </header>
 
