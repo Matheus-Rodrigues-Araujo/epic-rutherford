@@ -2,6 +2,7 @@ package ticket
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 )
@@ -98,5 +99,19 @@ func TestReconstructV2(t *testing.T) {
 		t.Errorf("Expected 1 error in log, got %d", len(state.Errors))
 	} else if state.Errors[0] != "Database query timed out during transaction" {
 		t.Errorf("Expected error message 'Database query timed out...', got '%s'", state.Errors[0])
+	}
+}
+
+// TestValidateStatus testa quais valores são aceitos como status de um chamado.
+func TestValidateStatus(t *testing.T) {
+	for _, status := range []string{"OPEN", "FORWARDED", "RESOLVED"} {
+		if err := ValidateStatus(status); err != nil {
+			t.Errorf("Expected status '%s' to be valid, got %v", status, err)
+		}
+	}
+	for _, status := range []string{"", "open", "XYZ", "OPEN ", "OPEN' OR '1'='1"} {
+		if err := ValidateStatus(status); !errors.Is(err, ErrInvalidStatus) {
+			t.Errorf("Expected ErrInvalidStatus for '%s', got %v", status, err)
+		}
 	}
 }

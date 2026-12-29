@@ -1,6 +1,7 @@
 package http
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -15,13 +16,15 @@ import (
 // APIHandler implementa os handlers HTTP para as consultas e projeções do Investigator.
 type APIHandler struct {
 	projectorUc *ticket.ProjectorUseCase
+	queryUc     *ticket.QueryUseCase
 	readRepo    domain.ReadRepository
 }
 
 // NewAPIHandler inicializa o controlador de endpoints HTTP do Investigator (lado de leitura).
-func NewAPIHandler(projectorUc *ticket.ProjectorUseCase, readRepo domain.ReadRepository) *APIHandler {
+func NewAPIHandler(projectorUc *ticket.ProjectorUseCase, queryUc *ticket.QueryUseCase, readRepo domain.ReadRepository) *APIHandler {
 	return &APIHandler{
 		projectorUc: projectorUc,
+		queryUc:     queryUc,
 		readRepo:    readRepo,
 	}
 }
@@ -44,23 +47,17 @@ func (h *APIHandler) ProjectEventHTTP(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Event projected successfully"})
 }
 
-// ListTickets lida com a busca de todos os chamados consolidados reconstruindo seus estados a partir do histórico.
+// ListTickets lida com a busca dos chamados consolidados, com filtro opcional pelo status atual.
 func (h *APIHandler) ListTickets(c *gin.Context) {
-	ticketIDs, err := h.readRepo.ListTicketIDs(c.Request.Context())
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch ticket ids: " + err.Error()})
+	tickets, err := h.queryUc.ListTickets(c.Request.Context(), c.Query("status"))
+	if errors.Is(err, domain.ErrInvalidStatus) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": domain.ErrInvalidStatus.Error()})
 		return
 	}
-
-	var tickets []domain.TicketState
-	for _, id := range ticketIDs {
-		events, err := h.readRepo.GetEventsByTicketID(c.Request.Context(), id, time.Time{})
-		if err != nil {
-			log.Printf("Failed to load events for ticket %d: %v", id, err)
-			continue
-		}
-		state := domain.Reconstruct(events)
-		tickets = append(tickets, state)
+	if err != nil {
+		log.Printf("Falha ao listar chamados: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Falha ao buscar chamados"})
+		return
 	}
 
 	c.JSON(http.StatusOK, tickets)

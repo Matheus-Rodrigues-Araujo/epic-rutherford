@@ -67,7 +67,8 @@ func main() {
 	// Configuração do repositório, caso de uso de projeção e handlers
 	readRepo := persistence.NewTicketReadRepository(dbConn)
 	projectorUc := ticket.NewProjectorUseCase(readRepo)
-	handler := interfaceshttp.NewAPIHandler(projectorUc, readRepo)
+	queryUc := ticket.NewQueryUseCase(readRepo)
+	handler := interfaceshttp.NewAPIHandler(projectorUc, queryUc, readRepo)
 
 	// Inicializa RabbitMQ para o consumidor de eventos
 	rmq, err := rabbitmq.InitRabbitMQ()

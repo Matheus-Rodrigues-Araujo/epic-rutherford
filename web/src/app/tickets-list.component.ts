@@ -1,8 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 interface TicketState {
   id: number;
@@ -28,34 +29,56 @@ interface TicketState {
 export class TicketsListComponent implements OnInit {
   private http = inject(HttpClient);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+  private ticketsRequest?: Subscription;
   private api = 'http://localhost:8080/api';
 
   allTickets: TicketState[] = [];
   filteredTickets: TicketState[] = [];
   
   // Pagination & Filters
+  readonly statusOptions = [
+    { value: '', label: 'Todos' },
+    { value: 'OPEN', label: 'Abertos' },
+    { value: 'FORWARDED', label: 'Encaminhados' },
+    { value: 'RESOLVED', label: 'Resolvidos' }
+  ];
+  statusFilter: string = '';
   filterQuery: string = '';
   visibleLimit: number = 15;
   loading: boolean = false;
+  loadFailed: boolean = false;
 
   ngOnInit() {
     this.loadTickets();
   }
 
   loadTickets() {
+    // Cancel the previous request so only the last chosen status is shown
+    this.ticketsRequest?.unsubscribe();
     this.loading = true;
-    this.http.get<TicketState[]>(`${this.api}/chamados`).subscribe({
+    this.loadFailed = false;
+    const params: Record<string, string> = this.statusFilter ? { status: this.statusFilter } : {};
+
+    this.ticketsRequest = this.http.get<TicketState[]>(`${this.api}/chamados`, { params }).subscribe({
       next: (data) => {
         // Sort tickets by ID descending (most recent first)
-        this.allTickets = (data || []).sort((a, b) => b.id - a.id);
-        this.applyFilters();
-        this.loading = false;
+        this.showTickets((data || []).sort((a, b) => b.id - a.id));
       },
       error: (err) => {
         console.error('Failed to load tickets', err);
-        this.loading = false;
+        this.loadFailed = true;
+        this.showTickets([]);
       }
     });
+  }
+
+  private showTickets(tickets: TicketState[]) {
+    this.allTickets = tickets;
+    this.applyFilters();
+    this.loading = false;
+    // The app runs without Zone.js, so the view must be told to update
+    this.cdr.markForCheck();
   }
 
   applyFilters() {

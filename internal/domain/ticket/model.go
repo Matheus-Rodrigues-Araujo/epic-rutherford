@@ -2,8 +2,31 @@ package ticket
 
 import (
 	"encoding/json"
+	"errors"
 	"time"
 )
+
+const (
+	// StatusOpen indica um chamado aberto.
+	StatusOpen = "OPEN"
+	// StatusForwarded indica um chamado encaminhado para outro atendimento.
+	StatusForwarded = "FORWARDED"
+	// StatusResolved indica um chamado resolvido.
+	StatusResolved = "RESOLVED"
+)
+
+// ErrInvalidStatus indica que o status informado não é um dos status conhecidos de um chamado.
+var ErrInvalidStatus = errors.New("status inválido: use OPEN, FORWARDED ou RESOLVED")
+
+// ValidateStatus verifica se o status informado é um dos status conhecidos de um chamado.
+func ValidateStatus(status string) error {
+	switch status {
+	case StatusOpen, StatusForwarded, StatusResolved:
+		return nil
+	default:
+		return ErrInvalidStatus
+	}
+}
 
 // Ticket representa a entidade de um chamado de suporte ou retenção no sistema de escrita (CRM).
 type Ticket struct {
