@@ -1,1 +1,15 @@
 /* Styles are managed globally in src/styles.css to prevent budget cap errors */
+
+.status-filter {
+  margin-right: 0.75rem;
+  padding: 0.6rem 1rem;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.status-filter:focus {
+  border-color: #6366f1;
+}

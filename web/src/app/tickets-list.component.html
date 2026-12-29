@@ -33,6 +33,15 @@
     <div class="list-header-row">
       <h2 class="section-title">Chamados Rastreados</h2>
       <div class="table-filter">
+        <select
+          class="status-filter"
+          aria-label="Filtrar por status"
+          [(ngModel)]="statusFilter"
+          (ngModelChange)="loadTickets()">
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
         <input 
           type="text" 
           [(ngModel)]="filterQuery" 
@@ -87,7 +96,13 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="8" class="empty-table-state">Nenhum chamado identificado. Utilize o CRM Legado para gerar dados.</td>
+                <td colspan="8" class="empty-table-state">
+                  @if (loadFailed) {
+                    Não foi possível carregar os chamados.
+                  } @else {
+                    Nenhum chamado identificado. Utilize o CRM Legado para gerar dados.
+                  }
+                </td>
               </tr>
             }
           </tbody>
